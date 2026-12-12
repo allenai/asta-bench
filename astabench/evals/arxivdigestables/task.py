@@ -204,7 +204,7 @@ def setup_snippet_tool() -> Solver:
             try:
                 return str(
                     await snippet_tool(
-                        query=query, limit=limit, paper_ids=paper_id_list
+                        query=query, limit=limit, paper_ids=",".join(paper_id_list)
                     )
                 )
             except Exception as e:
