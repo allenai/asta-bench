@@ -65,6 +65,17 @@ def convert_pydantic_table_to_json(table: Table) -> dict:
     return table_json
 
 
+def _is_supported(reply: str) -> bool:
+    """Only the leading verdict counts, even if the explanation mentions true."""
+    words = reply.split(maxsplit=1)
+    if not words:
+        return False
+    # Allow quotes and Markdown emphasis, but keep negation and compound words.
+    wrappers = "\"'`*_"
+    verdict = words[0].lstrip("(" + wrappers).rstrip(").,:;!" + wrappers)
+    return verdict.lower() == "true"
+
+
 @scorer(metrics=[mean(), stderr()])
 def score_tables(unroller_model: str | Model, scorer_model: str | Model) -> Scorer:
     unroller_model = get_model(unroller_model)
@@ -124,7 +135,7 @@ def score_tables(unroller_model: str | Model, scorer_model: str | Model) -> Scor
             )
             supported_stmt = response.completion.lower()
             responses.append({"statement": statement, "supported": supported_stmt})
-            if "true" in supported_stmt:
+            if _is_supported(supported_stmt):
                 recall += 1
         target_statement_num = len(unrolled_target_table)
         recall /= target_statement_num
