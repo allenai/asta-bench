@@ -82,7 +82,14 @@ async def get_llm_relevance(
     )
     LOGGER.info(f"New judgements: {new_perfects}")
 
-    return judgements
+    # Reference judgements were inserted before fresh ones, but calc_adjusted_f1
+    # reads .values() as the ranked list, so return them in the agent's order.
+    ranked = {
+        r.paper_id: judgements[r.paper_id]
+        for r in output.results
+        if r.paper_id in judgements
+    }
+    return {**ranked, **judgements}
 
 
 def count_relevant(
