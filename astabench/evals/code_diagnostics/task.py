@@ -157,8 +157,21 @@ class ExecutionOutput:
             ) / len(self.variable_eq)
 
     @classmethod
-    def empty_output(cls):
+    def empty_output(
+        cls,
+        required_variables: List[str] | None = None,
+        eq_variables: List[str] | None = None,
+    ):
         """Gives an empty output (used to represent output for e.g., timeouts).
+
+        Arguments:
+            required_variables: The annotated target variables of the instance.
+                If given, each is recorded as missing, so the instance scores
+                0.0 on variable containment instead of being treated as
+                unannotated (-1.0).
+            eq_variables: The annotated comparable variables of the instance.
+                If given, each is recorded as unequal, so the instance scores
+                0.0 on variable equivalence instead of -1.0.
 
         Returns:
             An `empty` ExecutionOutput instance with output set to `ERROR`.
@@ -171,8 +184,8 @@ class ExecutionOutput:
             model_out="ERROR",
             model_err=None,
             solution_err=None,
-            variable_eq=[],
-            has_variable=[],
+            variable_eq=[(v, False) for v in eq_variables or []],
+            has_variable=[(v, False) for v in required_variables or []],
         )
 
     @property
@@ -363,15 +376,15 @@ def diagnostic_score(evaluation_timeout: int = 180) -> Scorer:
                 )
 
         except TimeoutError:
-            out_metrics = ExecutionOutput.empty_output()
+            out_metrics = ExecutionOutput.empty_output(required_variables, eq_variables)
             logger.error(
-                f"Timed out on executation, skipping instance for evaluation. Consider updating timeout. id={inst_id}"
+                f"Timed out on executation, scoring instance as failed. Consider updating timeout. id={inst_id}"
             )
 
         except Exception as e:
-            out_metrics = ExecutionOutput.empty_output()
+            out_metrics = ExecutionOutput.empty_output(required_variables, eq_variables)
             logger.error(
-                f"Exception encountered on instance, e={e}, skipping from evaluation. id={inst_id}"
+                f"Exception encountered on instance, e={e}, scoring instance as failed. id={inst_id}"
             )
 
         return Score(
